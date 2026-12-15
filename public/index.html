@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منصة رفع البوتات</title>
+<style>
+  :root {
+    --bg: #0e1320; --card: #161d2e; --line: #263049; --text: #e8ecf5;
+    --mute: #8d98b3; --acc: #5b8cff; --ok: #2fbf71; --bad: #ef5b5b; --warn: #e8a93a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 16px; }
+  h1 { font-size: 1.25rem; margin: 0; }
+  h2 { font-size: 1.02rem; margin: 0 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  label { display: block; font-size: .85rem; color: var(--mute); margin: 10px 0 4px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #0f1626; color: var(--text); font-size: 1rem; direction: ltr; text-align: left;
+  }
+  input:focus { outline: 2px solid var(--acc); outline-offset: 0; }
+  .drop {
+    display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 18px;
+    text-align: center; color: var(--mute); cursor: pointer; margin-top: 6px;
+  }
+  .drop.has { border-color: var(--acc); color: var(--text); }
+  .drop input { display: none; }
+  button {
+    background: var(--acc); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px;
+    font-size: .95rem; cursor: pointer; font-family: inherit;
+  }
+  button:disabled { opacity: .5; cursor: wait; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  button.bad { background: var(--bad); }
+  button.ok { background: var(--ok); }
+  button.warn { background: var(--warn); color: #1b1405; }
+  button.sm { padding: 6px 10px; font-size: .82rem; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .bot { border-top: 1px solid var(--line); padding: 12px 0; }
+  .bot:first-child { border-top: 0; padding-top: 0; }
+  .bot-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .name { font-weight: 600; direction: ltr; }
+  .badge { font-size: .75rem; padding: 2px 10px; border-radius: 99px; background: #2a3350; color: var(--mute); }
+  .badge.online { background: rgba(47,191,113,.15); color: var(--ok); }
+  .badge.errored { background: rgba(239,91,91,.15); color: var(--bad); }
+  pre {
+    background: #0a0f1a; border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+    margin: 10px 0 0; max-height: 260px; overflow: auto; font-size: .8rem; direction: ltr;
+    text-align: left; white-space: pre-wrap; word-break: break-word;
+  }
+  .err { color: var(--bad); font-size: .88rem; min-height: 1.3em; margin-top: 8px; }
+  .muted { color: var(--mute); font-size: .88rem; }
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #202a42;
+    border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; font-size: .9rem; max-width: 90%;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- تسجيل الدخول -->
+  <section id="login" class="card" style="margin-top:12vh" hidden>
+    <h1>منصة رفع البوتات</h1>
+    <p class="muted">أدخل كلمة سر اللوحة للمتابعة.</p>
+    <label for="pw">كلمة السر</label>
+    <input type="password" id="pw" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button id="loginBtn">دخول</button>
+  </section>
+
+  <!-- اللوحة -->
+  <main id="app" hidden>
+    <header>
+      <h1>منصة رفع البوتات</h1>
+      <button class="ghost sm" id="logout">خروج</button>
+    </header>
+
+    <div class="card">
+      <h2>السيرفر</h2>
+      <div class="row">
+        <button class="ghost sm" id="checkBtn">فحص السيرفر</button>
+        <button class="ghost sm" id="setupBtn">تثبيت pm2</button>
+      </div>
+      <pre id="serverOut" hidden></pre>
+    </div>
+
+    <div class="card">
+      <h2>رفع بوت</h2>
+      <form id="upForm">
+        <label for="name">اسم البوت (إنجليزي صغير، بدون مسافات)</label>
+        <input type="text" id="name" placeholder="my-bot" required>
+        <label for="entry">الملف الرئيسي</label>
+        <input type="text" id="entry" value="index.js" required>
+        <label class="drop" id="drop">
+          <span id="dropText">اضغط لاختيار ملف zip يحتوي على البوت (بدون node_modules)</span>
+          <input type="file" id="file" accept=".zip">
+        </label>
+        <div class="row" style="margin-top:14px">
+          <button type="submit" id="upBtn">رفع وتشغيل</button>
+        </div>
+      </form>
+      <pre id="upOut" hidden></pre>
+    </div>
+
+    <div class="card">
+      <div class="bot-top"><h2 style="margin:0">البوتات</h2><button class="ghost sm" id="refresh">تحديث</button></div>
+      <div id="bots"><p class="muted">جارٍ التحميل…</p></div>
+      <pre id="logs" hidden></pre>
+    </div>
+  </main>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let pass = sessionStorage.getItem('pw') || '';
+let timer;
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3500);
+}
+
+function showLogin(msg) {
+  sessionStorage.removeItem('pw'); pass = '';
+  clearInterval(timer);
+  $('#login').hidden = false; $('#app').hidden = true;
+  $('#loginErr').textContent = msg || '';
+}
+function showApp() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  loadBots();
+  clearInterval(timer); timer = setInterval(loadBots, 15000);
+}
+
+async function api(path, opts = {}) {
+  opts.headers = { ...(opts.headers || {}), 'x-admin-password': pass };
+  const r = await fetch('/api' + path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLogin('كلمة السر غير صحيحة'); throw new Error('unauthorized'); }
+  if (!r.ok) throw new Error(data.error || 'حدث خطأ');
+  return data;
+}
+
+function show(pre, text) { pre.hidden = false; pre.textContent = text; pre.scrollTop = pre.scrollHeight; }
+
+/* دخول */
+$('#loginBtn').onclick = async () => {
+  pass = $('#pw').value;
+  try { await api('/bots'); sessionStorage.setItem('pw', pass); showApp(); } catch (_) {}
+};
+$('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#loginBtn').click(); });
+$('#logout').onclick = () => showLogin('');
+
+/* السيرفر */
+$('#checkBtn').onclick = async (e) => {
+  e.target.disabled = true;
+  try { show($('#serverOut'), (await api('/check')).output); }
+  catch (err) { show($('#serverOut'), 'تعذّر الاتصال: ' + err.message); }
+  e.target.disabled = false;
+};
+$('#setupBtn').onclick = async (e) => {
+  e.target.disabled = true; toast('جارٍ تثبيت pm2…');
+  try { show($('#serverOut'), (await api('/setup', { method: 'POST' })).output); }
+  catch (err) { show($('#serverOut'), err.message); }
+  e.target.disabled = false;
+};
+
+/* رفع */
+$('#file').onchange = () => {
+  const f = $('#file').files[0];
+  $('#dropText').textContent = f ? f.name : 'اضغط لاختيار ملف zip يحتوي على البوت';
+  $('#drop').classList.toggle('has', !!f);
+};
+$('#upForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = $('#file').files[0];
+  if (!f) return toast('اختر ملف zip أولاً');
+  const fd = new FormData();
+  fd.append('name', $('#name').value.trim());
+  fd.append('entry', $('#entry').value.trim());
+  fd.append('file', f);
+  $('#upBtn').disabled = true; $('#upBtn').textContent = 'جارٍ الرفع…';
+  try {
+    const d = await api('/bots', { method: 'POST', body: fd });
+    show($('#upOut'), d.log); toast('تم الرفع، يجري التثبيت والتشغيل في الخلفية'); loadBots();
+  } catch (err) { show($('#upOut'), err.message); }
+  $('#upBtn').disabled = false; $('#upBtn').textContent = 'رفع وتشغيل';
+};
+
+/* القائمة */
+async function loadBots() {
+  try {
+    const bots = await api('/bots');
+    const box = $('#bots'); box.replaceChildren();
+    if (!bots.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'لا توجد بوتات بعد.'; box.append(p); return; }
+    const labels = { online: 'يعمل', stopped: 'متوقف', errored: 'خطأ', stopping: 'يتوقف', launching: 'يبدأ' };
+    for (const b of bots) {
+      const el = document.createElement('div'); el.className = 'bot';
+      const top = document.createElement('div'); top.className = 'bot-top';
+      const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = b.name;
+      const bd = document.createElement('span'); bd.className = 'badge ' + b.status; bd.textContent = labels[b.status] || b.status;
+      top.append(nm, bd);
+      const row = document.createElement('div'); row.className = 'row';
+      const mk = (txt, cls, fn) => { const x = document.createElement('button'); x.className = 'sm ' + cls; x.textContent = txt; x.onclick = async () => { x.disabled = true; try { await fn(); } catch (err) { toast(err.message); } x.disabled = false; }; return x; };
+      const act = (a) => async () => { await api(`/bots/${b.name}/${a}`, { method: 'POST' }); toast('تم'); loadBots(); };
+      row.append(
+        mk('تشغيل', 'ok', act('start')),
+        mk('إيقاف', 'warn', act('stop')),
+        mk('إعادة', 'ghost', act('restart')),
+        mk('السجل', 'ghost', async () => show($('#logs'), (await api(`/bots/${b.name}/logs`)).output || 'لا يوجد سجل')),
+        mk('حذف', 'bad', async () => { if (!confirm('حذف ' + b.name + ' نهائياً؟')) return; await api(`/bots/${b.name}`, { method: 'DELETE' }); toast('تم الحذف'); loadBots(); })
+      );
+      el.append(top, row); box.append(el);
+    }
+  } catch (_) {}
+}
+$('#refresh').onclick = loadBots;
+
+pass ? showApp() : showLogin('');
+</script>
+</body>
+</html>
