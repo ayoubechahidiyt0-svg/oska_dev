@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>منصة رفع البوتات</title>
+<title>منصة رفع oska</title>
 <style>
   :root {
     --bg: #0e1320; --card: #161d2e; --line: #263049; --text: #e8ecf5;
@@ -71,7 +71,7 @@
     <h1>منصة رفع البوتات</h1>
     <p class="muted">أدخل كلمة سر اللوحة للمتابعة.</p>
     <label for="pw">كلمة السر</label>
-    <input type="password" id="pw" autocomplete="current-password">
+    <input type="password" id="pw" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="err" id="loginErr"></div>
     <button id="loginBtn">دخول</button>
   </section>
@@ -155,7 +155,9 @@ function show(pre, text) { pre.hidden = false; pre.textContent = text; pre.scrol
 /* دخول */
 $('#loginBtn').onclick = async () => {
   pass = $('#pw').value;
-  try { await api('/bots'); sessionStorage.setItem('pw', pass); showApp(); } catch (_) {}
+  $('#loginErr').textContent = '';
+  try { await api('/ping'); sessionStorage.setItem('pw', pass); showApp(); }
+  catch (e) { if (e.message !== 'unauthorized') $('#loginErr').textContent = e.message; }
 };
 $('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#loginBtn').click(); });
 $('#logout').onclick = () => showLogin('');
@@ -221,7 +223,12 @@ async function loadBots() {
       );
       el.append(top, row); box.append(el);
     }
-  } catch (_) {}
+  } catch (e) {
+    if (e.message === 'unauthorized') return;
+    const box = $('#bots'); box.replaceChildren();
+    const p = document.createElement('p'); p.className = 'err'; p.textContent = 'تعذّر الاتصال بالسيرفر: ' + e.message;
+    box.append(p);
+  }
 }
 $('#refresh').onclick = loadBots;
 
