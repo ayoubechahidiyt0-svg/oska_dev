@@ -1,8 +1,15 @@
 {
-  "name": "aichat-api",
+  "name": "bot-platform",
   "version": "1.0.0",
-  "description": "Simple JSON API proxy for aichat.org",
-  "main": "api/index.js",
-  "engines": { "node": ">=18" },
-  "license": "MIT"
+  "description": "منصة رفع وإدارة بوتات Node.js على سيرفر SSH",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "ssh2": "^1.15.0"
+  }
 }
