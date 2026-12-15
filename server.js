@@ -102,6 +102,9 @@ app.get('/api/health', (req, res) => res.json({ ok: true, vercel: !!process.env.
 
 app.use('/api', auth);
 
+// للتحقق من كلمة السر فقط (بدون اتصال SSH)
+app.get('/api/ping', (req, res) => res.json({ ok: true }));
+
 const wrap = (fn) => (req, res) =>
   fn(req, res).catch((e) => res.status(500).json({ error: e.message || 'خطأ غير متوقع' }));
 
